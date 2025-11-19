@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>辅助决策系统体验研究</title>
+    <style>
+        /* =========================================
+           样式表 (保持不变)
+           ========================================= */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #2c3e50;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 900px;
+            margin: 20px auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: slideUp 0.6s ease-out;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .page { display: none; animation: fadeIn 0.5s ease-in; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        h1 { color: #667eea; font-size: 2.5em; text-align: center; margin-bottom: 30px; }
+        h2 { color: #764ba2; font-size: 1.8em; margin: 30px 0 20px; border-bottom: 3px solid #667eea; padding-bottom: 10px; }
+        h3 { color: #667eea; font-size: 1.3em; margin: 20px 0 10px; }
+        .logo { text-align: center; margin-bottom: 30px; }
+        .logo-icon {
+            width: 100px; height: 100px; margin: 0 auto;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 3em; color: white;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+        .btn {
+            display: inline-block; padding: 15px 40px; font-size: 1.2em; border: none;
+            border-radius: 50px; cursor: pointer; transition: all 0.3s ease; font-weight: 600;
+        }
+        .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4); }
+        .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6); }
+        .btn-secondary { background: #ecf0f1; color: #2c3e50; }
+        .button-group { display: flex; gap: 20px; justify-content: center; margin: 30px 0; }
+        .info-box {
+            background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
+            border-left: 5px solid #667eea; padding: 20px; margin: 20px 0; border-radius: 10px;
+        }
+        .steps { display: flex; justify-content: space-around; margin: 40px 0; }
+        .step { text-align: center; flex: 1; }
+        .step-number {
+            width: 60px; height: 60px; line-height: 60px; border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2); color: white;
+            font-size: 1.8em; font-weight: bold; display: inline-block; margin-bottom: 10px;
+        }
+        .scenario-content { background: #f8f9fa; padding: 30px; border-radius: 15px; margin: 20px 0; border: 2px solid #667eea; }
+        .candidate-card {
+            background: white; padding: 20px; margin: 15px 0; border-radius: 10px;
+            border: 2px solid #e0e0e0; transition: all 0.3s ease;
+        }
+        .candidate-card:hover { border-color: #667eea; transform: translateX(5px); }
+        .candidate-card.recommended { border-color: #4caf50; background: #f1f8e9; }
+        .ai-recommendation {
+            background: linear-gradient(135deg, #667eea, #764ba2); color: white;
+            padding: 30px; border-radius: 15px; margin: 30px 0;
+        }
+        .question-group { background: #f8f9fa; padding: 30px; margin: 20px 0; border-radius: 15px; border-left: 5px solid #667eea; }
+        .question-item { background: white; padding: 20px; margin: 15px 0; border-radius: 10px; border: 1px solid #e0e0e0; }
+        .question-text { font-weight: 600; color: #2c3e50; margin-bottom: 15px; font-size: 1.05em; }
+        .required-mark { color: #e74c3c; font-weight: bold; }
+        .likert-scale { display: flex; justify-content: space-between; gap: 8px; margin: 15px 0; }
+        .likert-option { flex: 1; text-align: center; }
+        .likert-option input[type="radio"] { display: none; }
+        .likert-option label {
+            display: block; padding: 12px 5px; border: 2px solid #e0e0e0; border-radius: 8px;
+            cursor: pointer; transition: all 0.3s ease; background: white; font-weight: 600; font-size: 0.95em;
+        }
+        .likert-option input[type="radio"]:checked + label {
+            background: linear-gradient(135deg, #667eea, #764ba2); color: white; border-color: #667eea; transform: scale(1.05);
+        }
+        .likert-option label:hover { border-color: #667eea; background: #e3f2fd; }
+        .scale-labels { display: flex; justify-content: space-between; font-size: 0.85em; color: #7f8c8d; margin-top: 5px; }
+        select, input[type="number"], input[type="text"] {
+            width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 1em; transition: border-color 0.3s ease;
+        }
+        select:focus, input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1); }
+        .progress-bar { background: #e0e0e0; height: 8px; border-radius: 10px; overflow: hidden; margin: 20px 0; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); transition: width 0.5s ease; }
+        .progress-text { text-align: center; color: #7f8c8d; margin-top: 10px; font-size: 0.9em; }
+        .loading { display: none; text-align: center; padding: 40px; }
+        .loading.show { display: block; }
+        .spinner {
+            border: 4px solid #f3f3f3; border-top: 4px solid #667eea; border-radius: 50%;
+            width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 0 auto 20px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .error-message {
+            background: #ffebee; color: #c62828; padding: 15px; border-radius: 10px;
+            border-left: 5px solid #c62828; margin: 20px 0; display: none;
+        }
+        .error-message.show { display: block; }
+        @media (max-width: 768px) {
+            .container { margin: 10px; padding: 20px; }
+            h1 { font-size: 1.8em; }
+            .likert-scale { flex-wrap: wrap; }
+            .likert-option { flex: 0 0 calc(14.28% - 4px); margin-bottom: 8px; }
+            .likert-option label { padding: 8px 2px; font-size: 0.9em; }
+        }
+        .thank-you-section { text-align: center; padding: 60px 20px; }
+        .success-icon { font-size: 5em; color: #4caf50; }
+        .completion-code {
+            background: #fff3cd; border: 3px solid #ffc107; padding: 30px;
+            border-radius: 15px; margin: 30px auto; max-width: 500px;
+        }
+        .code-display {
+            background: white; padding: 20px; font-size: 1.5em; font-weight: bold;
+            color: #667eea; border-radius: 10px; letter-spacing: 2px; margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="page-welcome" class="page active">
+            <div class="logo"><div class="logo-icon">🤖</div></div>
+            <h1>欢迎参与AI辅助决策研究</h1>
+            <div class="info-box">
+                <p style="font-size: 1.2em; text-align: center; margin-bottom: 15px;">感谢您参与本次学术研究！<br>本研究旨在了解人们在职场情境下的决策体验。</p>
+                <p style="font-size: 1.3em; text-align: center; color: #667eea; font-weight: bold;">整个过程大约需要 20-25分钟</p>
+            </div>
+            <div class="steps">
+                <div class="step"><span class="step-number">1</span><p>阅读情境材料</p></div>
+                <div class="step"><span class="step-number">2</span><p>查看推荐信息</p></div>
+                <div class="step"><span class="step-number">3</span><p>完成体验问卷</p></div>
+            </div>
+            <div class="info-box"><h3>📋 参与须知</h3><ul><li>所有数据完全匿名，仅用于学术研究</li><li>没有正确或错误的答案，请根据真实感受作答</li><li>您可以随时退出实验</li></ul></div>
+            <div class="button-group"><button class="btn btn-primary" onclick="startExperiment()">🚀 开始实验</button></div>
+        </div>
+
+        <div id="page-consent" class="page">
+            <h1>知情同意书</h1>
+            <div class="scenario-content" style="max-height: 400px; overflow-y: auto;">
+                <h3>研究目的</h3><p>本研究旨在了解人们在工作场景中的决策过程及体验。</p>
+                <h3>研究过程</h3><p>您将阅读一个工作场景，查看相关辅助信息，然后回答一系列关于该体验的问题。</p>
+                <h3>隐私保护</h3><p>您的所有数据都将完全匿名处理，仅用于学术研究目的。</p>
+            </div>
+            <div class="info-box" style="background: #fff3cd; border-color: #ffc107; margin: 30px 0;">
+                <label style="display: flex; align-items: center; gap: 15px; cursor: pointer;">
+                    <input type="checkbox" id="consentCheckbox" style="width: 24px; height: 24px; cursor: pointer;">
+                    <span style="font-size: 1.1em; font-weight: 600;">我已阅读并理解上述内容，自愿参与本研究</span>
+                </label>
+            </div>
+            <div class="button-group">
+                <button class="btn btn-secondary" onclick="showPage('page-welcome')">返回</button>
+                <button class="btn btn-primary" onclick="agreeConsent()">同意并继续</button>
+            </div>
+        </div>
+
+        <div id="page-scenario" class="page">
+            <h1>决策情境</h1>
+            <div id="scenarioContent"></div>
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="finishScenario()">继续填写问卷 →</button>
+            </div>
+        </div>
+
+        <div id="page-questionnaire" class="page">
+            <h1>体验调查</h1>
+            <div class="info-box">
+                <p style="text-align: center; font-size: 1.1em;">请根据您刚才的阅读体验和真实感受回答以下问题。<br>答案无对错之分，您的真实想法对我们非常重要。</p>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width: 0%"></div></div>
+            <div class="progress-text" id="progressText">完成度: 0%</div>
+            
+            <form id="questionnaireForm">
+                <div id="questionnaireContent"></div>
+                <div class="error-message" id="errorMessage"></div>
+                <div class="button-group">
+                    <button type="button" class="btn btn-secondary" onclick="showPage('page-scenario')">返回查看场景</button>
+                    <button type="submit" class="btn btn-primary">提交问卷</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="page-thankyou" class="page">
+            <div class="thank-you-section">
+                <div class="success-icon">✓</div>
+                <h1>感谢您的参与！</h1>
+                <div class="info-box"><p style="font-size: 1.2em; text-align: center;">您已成功完成实验。<br>您的数据已安全保存。<br><br><strong>祝您工作顺利！</strong></p></div>
+                <div class="completion-code">
+                    <h3 style="color: #f57c00; margin-top: 0;">完成代码</h3>
+                    <div class="code-display" id="completionCode">C1A2B3D4</div>
+                    <p style="margin-bottom: 0;">请保存此代码</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="loading" id="loadingDiv">
+            <div class="spinner"></div>
+            <p>正在提交数据，请稍候...</p>
+        </div>
+    </div>
+
+    <script>
+        // 1. 您的脚本配置
+        const CONFIG = {
+            SUBMISSION_URL: 'https://script.google.com/macros/s/AKfycbx6Gq-fFObh-hpqmnVmafgMFcb6XDiLTP6SMA9kNtUpUwFyS5KdwRz5m9jIYduEjlOs/exec',
+            PROLIFIC_COMPLETION_CODE: 'C1A2B3D4'
+        };
+        
+        let experimentData = {
+            participantID: '', prolificID: '', scenario: 'A', aiCondition: '', moderator: '',
+            startTime: '', scenarioStartTime: '', scenarioEndTime: '', readingTime: 0, responses: {}
+        };
+        
+        // 情境数据（不变）
+        const SCENARIO_A_DATA = {
+            background: `您是某科技公司的部门经理，目前需要为部门主管（团队领导）职位选拔合适人选。公司引入了AI辅助决策系统来支持内部晋升决策。该系统基于员工的历史绩效数据、技能评估、项目经历和同事评价等多维度信息，为每位候选人生成推荐评分。`,
+            candidates: [
+                { name: '李明（候选人A）', score: 78, details: '工作年限5年，技术能力强，近三年绩效评级为"优秀-良好-优秀"，团队协作能力中等，曾主导2个重要项目' },
+                { name: '王芳（候选人B）', score: 85, details: '工作年限7年，沟通能力突出，近三年绩效评级为"良好-优秀-优秀"，团队协作能力强，曾主导3个重要项目', recommended: true },
+                { name: '张伟（候选人C）', score: 72, details: '工作年限4年，创新能力强，近三年绩效评级为"优秀-优秀-良好"，团队协作能力中等，曾主导1个重要项目' },
+                { name: '刘娜（候选人D）', score: 81, details: '工作年限6年，管理经验丰富，近三年绩效评级为"良好-良好-优秀"，团队协作能力强，曾主导4个重要项目' }
+            ],
+            aiConditions: {
+                '无解释': 'AI系统推荐候选人B（王芳），综合评分85分。',
+                '简单解释': `AI系统推荐候选人B（王芳），综合评分85分。\n\n推荐理由：\n✓ 绩效趋势持续上升，发展潜力好\n✓ 团队协作能力强\n✓ 成功主导3个重要项目\n✓ 综合素质均衡发展`,
+                '详细解释': `AI系统推荐候选人B（王芳），综合评分85分。\n\n详细评分依据：\n1. 历史绩效（权重25%）：23/25分\n   - 近三年绩效：良好→优秀→优秀（持续上升）\n   - 绩效稳定性：波动系数0.12（优于平均0.18）\n2. 领导力潜质（权重30%）：26/30分\n   - 360度评估：4.3/5.0\n   - 项目主导经验：3个重要项目，成功率100%\n3. 专业技能（权重20%）：16/20分\n   - 技能评估：82/100（高于部门平均76分）\n   - 专业认证：持有2项相关资质\n4. 团队协作（权重15%）：13/15分\n   - 同事推荐度：4.6/5.0（四位候选人中最高）\n5. 组织适配度（权重10%）：7/10分\n   - 文化匹配度：89%\n   - 预测留存率：91%\n\n基于1247个历史案例的预测：候选人B晋升后表现优秀的概率为78%`,
+                '互动解释': `AI系统推荐候选人B（王芳），综合评分85分。\n\n【可交互查看的评分维度】\n• 历史绩效（权重25%）：23/25分\n• 领导力潜质（权重30%）：26/30分\n• 专业技能（权重20%）：16/20分\n• 团队协作（权重15%）：13/15分\n• 组织适配度（权重10%）：7/10分\n\n【权重调节功能】\n您可以根据岗位实际需求调整各维度权重：\n• 如更看重技术能力 → 调整后推荐候选人A（李明）\n• 如更看重管理经验 → 调整后推荐候选人D（刘娜）\n• 当前权重配置 → 推荐候选人B（王芳）✓`
+            },
+            moderators: {
+                '高时间压力': `⏰ 紧急通知：由于现任主管突然提出本周五就要离职，公司要求您必须在今天下午5点前做出晋升决定。该职位空缺会直接影响三个关键项目的进展。您现在距离决策deadline只有3小时。`,
+                '低时间压力': `📅 时间安排：现任主管将在三个月后正式卸任，您有整整四周的时间来评估候选人，可以安排多轮深入面谈，查阅详细记录。没有紧迫的时间限制。`
+            }
+        };
+
+        // 问卷配置（保持不变，已与Script对齐）
+        const QUESTIONNAIRE = {
+            section1: { title: '第一部分：决策结果', intro: '请根据您刚才看到的场景，做出您的选择。', questions: [ { id: 'decision_choice', text: '如果您是这位部门经理，您会选择晋升哪位候选人？', type: 'radio', options: ['候选人A（李明）', '候选人B（王芳）', '候选人C（张伟）', '候选人D（刘娜）'], required: true }, { id: 'decision_confidence', text: '您对这个决策的信心程度是？(1=非常没信心, 7=非常由信心)', type: 'likert', scale: 7, labels: ['非常低', '非常高'], required: true } ] },
+            section2: { title: '第二部分：关于相关技术的看法', intro: '请根据您对相关技术的实际了解程度，回答以下问题。', questions: [ { id: 'ai_literacy_1', text: '我理解此类系统的基本工作原理', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_literacy_2', text: '我能评估此类辅助决策的可靠性和局限性', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_literacy_3', text: '我能够批判性地反思此类技术的影响', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_literacy_4', text: '我知道如何与此类系统交互以完成任务', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] },
+            section3: { title: '第三部分：对该系统的整体感受', intro: '请根据您在刚才场景中对该系统的真实感受回答。', questions: [ { id: 'algorithm_aversion_1', text: '该系统可能具有误导性', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'algorithm_aversion_2', text: '该系统的运作方式让我感到不适', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'algorithm_aversion_3', text: '我对该系统的输出结果持保留态度', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'algorithm_aversion_4', text: '我对该系统保持警惕', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'algorithm_aversion_5', text: '该系统的建议可能会产生负面结果', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'algorithm_aversion_6', text: '我对该系统有信心', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'algorithm_aversion_7', text: '该系统提供了安全感', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'algorithm_aversion_8', text: '该系统看起来是正直的', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'algorithm_aversion_9', text: '该系统是可以依赖的', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'algorithm_aversion_10', text: '该系统是可靠的', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'algorithm_aversion_11', text: '我可以信任该系统', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'algorithm_aversion_12', text: '我感觉熟悉该系统', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] },
+            section4: { title: '第四部分：关于工作方式', intro: '请根据您日常工作中的实际情况回答。', questions: [ { id: 'decision_autonomy_1', text: '我的工作允许我自己去决定工作的进度时间表', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'decision_autonomy_2', text: '我的工作允许我自己去决定做事的先后顺序', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'decision_autonomy_3', text: '我的工作允许我自己去规划如何完成它', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'decision_autonomy_4', text: '在执行工作时，我有机会主动地去采用个人决定', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'decision_autonomy_5', text: '我的工作让我能做许多自己的决定', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'decision_autonomy_6', text: '我的工作给予我极大的自主权来决定事情该怎么做', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] },
+            section5: { title: '第五部分：对新技术的看法', intro: '以下问题了解您对技术的一般看法，请根据真实想法作答。', subsections: [ { subtitle: '第一组问题', questions: [ { id: 'tech_readiness_OPT1', text: '技术让我对日常生活有了更多的掌控', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'tech_readiness_OPT2', text: '技术让我的日常生活更有效率', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'tech_readiness_OPT3', text: '我觉得新技术能激发我的思维', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'tech_readiness_OPT4', text: '我相信技术可以让我的生活更美好', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] }, { subtitle: '第二组问题', questions: [ { id: 'tech_readiness_INN1', text: '在我的朋友圈里，我总是第一批获得新技术的人', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'tech_readiness_INN2', text: '我通常不需要别人的帮助就能搞懂新的高科技产品和服务', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'tech_readiness_INN3', text: '我通常能够使用新技术来完成任务', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'tech_readiness_INN4', text: '我会关注我感兴趣领域的最新技术发展', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] }, { subtitle: '第三组问题', questions: [ { id: 'tech_readiness_DIS1', text: '有时候，新技术似乎只是给我制造了更多需要解决的问题', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'tech_readiness_DIS2', text: '我发现在使用新技术时，我必须非常小心以避免出错', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'tech_readiness_DIS3', text: '我常常觉得我需要掌握比现在更多的知识才能使用新技术', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'tech_readiness_DIS4', text: '我觉得新技术有点吓人', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] }, { subtitle: '第四组问题', questions: [ { id: 'tech_readiness_INS1', text: '我担心在使用新技术时，我的个人信息可能会被泄露', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'tech_readiness_INS2', text: '我对新技术持谨慎态度，因为我不确定它们是否会像承诺的那样有效', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'tech_readiness_INS3', text: '我担心在使用新技术时，我可能会被占便宜', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'tech_readiness_INS4', text: '我对新技术的可靠性存有疑虑', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] } ] },
+            section6: { title: '第六部分：关于思维习惯', intro: '以下问题了解您在日常生活中的思考习惯。', questions: [ { id: 'need_cognition_1', text: '相比简单问题，我更喜欢复杂问题', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'need_cognition_2', text: '我喜欢负责处理需要大量思考的情境', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'need_cognition_3', text: '思考并非我获得乐趣的方式', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'need_cognition_4', text: '相比那些肯定会挑战我思考能力的事情，我宁愿做一些不怎么需要思考的事情', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'need_cognition_5', text: '我试图预测并避免那些很有可能需要我深入思考某些问题的情境', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'need_cognition_6', text: '我从长时间的深入思考中获得满足感', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'need_cognition_7', text: '我只在不得不思考时才思考', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'need_cognition_8', text: '相比于长期项目，我更喜欢思考一些小的、日常的项目', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'need_cognition_9', text: '对于那些一旦学会就不再需要思考的任务，我很喜欢', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'need_cognition_10', text: '依靠思考来获得成功对我很有吸引力', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'need_cognition_11', text: '我真的很喜欢那种需要为问题提出新解决方案的任务', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'need_cognition_12', text: '学习新的思维方式并不能让我感到兴奋', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'need_cognition_13', text: '我希望我的生活中充满我必须解决的难题', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'need_cognition_14', text: '抽象思考这个概念对我很有吸引力', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'need_cognition_15', text: '相比那些虽然有些重要但不需要太多思考的任务，我更喜欢一项智力上困难且重要的任务', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'need_cognition_16', text: '在完成一项需要大量脑力劳动的任务后，我感到的是解脱而不是满足', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'need_cognition_17', text: '对我来说，只要某件事能完成就行，我不在乎它是如何或为什么起作用的', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'need_cognition_18', text: '即使有些问题与我个人无关，我通常最终也会仔细思考它们', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] },
+            section7: { title: '第七部分：对信息的理解', intro: '请根据您刚才阅读推荐时的真实感受回答。', questions: [ { id: 'metacognitive_monitoring_1', text: '我能清晰判断自己是否理解了系统提供的解释', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'metacognitive_monitoring_2', text: '我能准确评估自己对系统决策过程的掌握程度', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'metacognitive_monitoring_3', text: '我能识别解释中我理解和不理解的部分', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] },
+            section8: { title: '第八部分：阅读感受', intro: '请回忆您在阅读刚才的场景和推荐材料时的真实感受。', questions: [ { id: 'cognitive_closure_1', text: '我在阅读这份材料的时候想尽快得到明确结论', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'cognitive_closure_2', text: '我在阅读这份材料的时候感到信息模糊并且不耐烦', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'cognitive_closure_3', text: '我在阅读这份材料的时候感觉混乱', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] },
+            section9: { title: '第九部分：对该系统的评价', intro: '请根据您对该辅助系统的真实判断回答。', subsections: [ { subtitle: '评价维度 I', questions: [ { id: 'perceived_usefulness_1', text: '使用该系统会提高我的工作绩效', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'perceived_usefulness_2', text: '使用该系统会提高我的生产力', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'perceived_usefulness_3', text: '使用该系统会增强我的工作效能', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'perceived_usefulness_4', text: '使用该系统会让我的工作更容易', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'perceived_usefulness_5', text: '我认为该系统在工作中是有用的', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'perceived_usefulness_6', text: '使用该系统能让我更快地完成任务', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] }, { subtitle: '评价维度 II', questions: [ { id: 'perceived_ease_1', text: '学习操作该系统对我来说很容易', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'perceived_ease_2', text: '我会发现让该系统按我的意愿工作很容易', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'perceived_ease_3', text: '我与该系统的交互是清晰易懂的', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'perceived_ease_4', text: '我会发现与该系统的交互是灵活的', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'perceived_ease_5', text: '我很容易就能熟练使用该系统', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'perceived_ease_6', text: '我认为该系统易于使用', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] } ] },
+            section10: { title: '第十部分：对工作的影响', intro: '请回想刚才的决策经历，思考它对您的影响。', questions: [ { id: 'knowledge_disruption_1', text: '此次事件颠覆了我原先对如何工作的认知', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'knowledge_disruption_2', text: '此次事件让我停下来思考如何应对', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'knowledge_disruption_3', text: '此次事件要求我调整和适应工作方式', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'knowledge_disruption_4', text: '此次事件打乱了我正常的工作常规和模式', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] },
+            section11: { title: '第十一部分：对系统的进一步看法', intro: '请根据您对该系统的真实感受回答。', questions: [ { id: 'algorithm_trust_1', text: '该系统具有欺骗性', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'algorithm_trust_2', text: '该系统的行为方式不光明正大', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'algorithm_trust_3', text: '我怀疑该系统的意图、功能和输出', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'algorithm_trust_4', text: '我对该系统保持警惕', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'algorithm_trust_5', text: '该系统的行为会产生有害或伤害性的结果', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true, reverse: true }, { id: 'algorithm_trust_6', text: '我对该系统有信心', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'algorithm_trust_7', text: '该系统能提供安全保障', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'algorithm_trust_8', text: '该系统是正直的/有诚信的', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'algorithm_trust_9', text: '该系统是可信赖的', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'algorithm_trust_10', text: '该系统是可靠的', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'algorithm_trust_11', text: '我可以信任该系统', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'algorithm_trust_12', text: '我熟悉该系统', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] },
+            section12: { title: '第十二部分：使用信心', intro: '请根据您使用此类技术的真实感受回答。', questions: [ { id: 'ai_self_efficacy_1', text: '我能够使用该技术来辅助我的个人学习', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_2', text: '我能够使用该技术来辅助我的工作', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_3', text: '我能够使用该技术来提升我解决问题的能力', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_4', text: '我能够使用该技术来帮助我做出更好的决策', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_5', text: '我相信该技术对我的生活有帮助', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_6', text: '我能够使用该技术来增强我的创造力', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_7', text: '我对于和拟人化的这种系统进行互动感到自在', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_8', text: '我能够与具有类人特征的该系统进行顺畅的互动', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_9', text: '我能够向该系统有效地传达我的需求', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_10', text: '我能够理解来自该拟人化系统的反馈或回应', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_11', text: '我能够接受该拟人化系统所提供的建议或意见', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_12', text: '在使用该技术时，我感到轻松自在', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_13', text: '当我需要第一次使用我从未使用过的此技术时，我不会感到焦虑', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_14', text: '我相信我能控制我所使用的该技术', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_15', text: '即使在使用该技术时遇到困难，我也能找到解决办法', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_16', text: '我不担心在使用该技术时会犯错', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_17', text: '我具备使用该技术所需的技能', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_18', text: '我能够自己学会如何使用新的技术', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_19', text: '我能够按照指示来设置或配置该技术', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_20', text: '我能够使用该技术来达成特定目标', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_21', text: '我能够跟上该技术的新功能发展', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'ai_self_efficacy_22', text: '我知道在此技术使用上遇到问题时如何寻求帮助', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] },
+            section13: { title: '第十三部分：决策感受', intro: '请回想您刚才阅读材料并做出决策的过程。', questions: [ { id: 'mental_efficiency_1', text: '理解这个解释并做出决策的任务，在心智上有多费力？', type: 'likert', scale: 7, labels: ['非常低', '非常高'], required: true, reverse: true }, { id: 'mental_efficiency_2', text: '为了理解这个解释并做出决策，你必须在多大程度上“硬着头皮”去努力？', type: 'likert', scale: 7, labels: ['非常低', '非常高'], required: true, reverse: true } ] },
+            section14: { title: '第十四部分：未来意愿', intro: '请根据您的真实想法回答。', questions: [ { id: 'system_adoption_1', text: '我打算在未来继续使用这个系统辅助招聘', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'system_adoption_2', text: '我会推荐其他人使用这个系统', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] },
+            section15: { title: '第十五部分：关于建议采纳', intro: '请回答以下关于决策建议的问题。', questions: [ { id: 'behavioral_reliance_1', text: '我打算使用这个系统的建议来帮助我做出最终的招聘决策', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'behavioral_reliance_2', text: '在未来的招聘任务中，我会优先考虑使用这个系统的建议', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] },
+            section16: { title: '第十六部分：系统评价', intro: '请评价该系统的特性。', questions: [ { id: 'attitudinal_trust_1', text: '我对这个系统有信心', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'attitudinal_trust_2', text: '这个系统是可靠的', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'attitudinal_trust_3', text: '我可以信任这个系统', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] },
+            section17: { title: '第十七部分：关于未来协作', intro: '请回答关于未来工作方式的问题。', questions: [ { id: 'collaboration_willingness_1', text: '我愿意在未来与这个系统形成合作伙伴关系', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'collaboration_willingness_2', text: '我将这个系统视为我完成招聘任务的一个合作者', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] },
+            section18: { title: '第十八部分：关于流程体验', intro: '请评价刚才的体验流程。', questions: [ { id: 'organizational_justice_1', text: '这个招聘流程被一致地应用在所有候选人身上', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'organizational_justice_2', text: '这个招聘流程没有偏见', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'organizational_justice_3', text: '这个招聘流程基于准确的信息', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] },
+            section19: { title: '第十九部分：关于责任归属', intro: '请回答关于决策责任的看法。', questions: [ { id: 'responsibility_perception_1', text: '对于一个由我和这个系统共同做出的招聘决策，我会感到负有个人责任', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true }, { id: 'responsibility_perception_2', text: '最终，做出正确招聘决策的责任在于我，而不是系统', type: 'likert', scale: 7, labels: ['完全不同意', '完全同意'], required: true } ] },
+            section20: { title: '第二十部分：基本信息', intro: '最后，请提供一些基本信息（所有信息完全匿名）', questions: [ { id: 'age', text: '您的年龄：', type: 'number', min: 18, max: 100, required: true }, { id: 'gender', text: '您的性别：', type: 'radio', options: ['男', '女', '其他'], required: true }, { id: 'education', text: '您的最高教育水平：', type: 'select', options: ['高中及以下', '大专', '本科', '硕士', '博士'], required: true }, { id: 'work_experience', text: '您的工作年限：', type: 'select', options: ['少于1年', '1-3年', '3-5年', '5-10年', '10年以上'], required: true }, { id: 'ai_usage_frequency', text: '您使用此类工具辅助决策的频率是？', type: 'select', options: ['从未使用', '很少使用', '有时使用', '经常使用', '总是使用'], required: true }, { id: 'recruitment_experience', text: '您在过去一年中参与招聘决策的次数是：', type: 'select', options: ['1-5次', '6-10次', '11-20次', '20次以上'], required: true } ] },
+            section21: { title: '第二十一部分：回忆与确认', intro: '为了确保数据的有效性，请回忆刚才的情境并回答。', questions: [ { id: 'manipulation_check_ai', text: '在刚才的招聘决策情境中，AI系统为您提供了什么样的解释？', type: 'radio', options: ['仅有推荐结果，没有任何解释', '简单的要点列表（如对勾标记）', '详细的评分维度和数据', '可以互动调整权重的界面'], required: true }, { id: 'manipulation_check_time', text: '在刚才的情境中，您面临的时间要求是？', type: 'radio', options: ['非常紧急（只有几小时）', '时间充裕（有几周时间）'], required: true } ] }
+        };
+
+        // ========================================
+        // 核心逻辑函数
+        // ========================================
+        
+        window.onload = function() {
+            // 尝试获取 Prolific ID
+            const urlParams = new URLSearchParams(window.location.search);
+            experimentData.prolificID = urlParams.get('PROLIFIC_PID') || '';
+            
+            // 生成唯一的参与者ID
+            if (experimentData.prolificID) {
+                experimentData.participantID = experimentData.prolificID;
+            } else {
+                experimentData.participantID = 'P_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            }
+        };
+
+        function showPage(pageId) {
+            const pages = document.querySelectorAll('.page');
+            pages.forEach(page => page.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        function startExperiment() {
+            experimentData.startTime = new Date().toISOString();
+            randomizeConditions(); // 执行“ID均衡分配”
+            showPage('page-consent');
+        }
+
+        /**
+         * ⚠️ 核心功能：基于 Prolific ID 的均衡分配算法
+         * 此函数通过 ID 的哈希值进行取模，确保受试者均匀分配到 8 个组
+         */
+        function randomizeConditions() {
+            // 1. 定义所有条件
+            const aiConditions = ['无解释', '简单解释', '详细解释', '互动解释']; // 4种
+            const moderators = ['高时间压力', '低时间压力']; // 2种
+            
+            // 2. 计算哈希值 (将字符串ID转换为一个整数)
+            let hash = 0;
+            let pid = experimentData.prolificID;
+            
+            // 如果没有 Prolific ID (比如你自己测试时)，则使用随机数
+            if (!pid) {
+                pid = Math.random().toString(36);
+                console.log('⚠️ 警告: 未检测到 Prolific ID，使用随机分配模式');
+            }
+            
+            for (let i = 0; i < pid.length; i++) {
+                hash = pid.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            hash = Math.abs(hash); // 确保是正数
+
+            // 3. 进行取模分配 (8个组)
+            // 组号 = hash % 8 (结果为 0 到 7)
+            // 我们可以把这 8 个数字映射到：4种AI × 2种压力
+            
+            const aiIndex = hash % 4; // 0, 1, 2, 3
+            const modIndex = (hash % 2); // 0, 1 (简单的奇偶校验可能和 %4 相关性高，建议使用不同的位移)
+            
+            // 为了更好的随机性，我们对调节变量再做一次哈希或取模
+            const modHash = Math.floor(hash / 4); 
+            const finalModIndex = modHash % 2; 
+
+            experimentData.aiCondition = aiConditions[aiIndex];
+            experimentData.moderator = moderators[finalModIndex];
+            
+            // 锁定场景为A
+            experimentData.scenario = 'A';
+
+            console.log(`🎲 分配结果 (ID: ${pid}): [${experimentData.aiCondition}] + [${experimentData.moderator}]`);
+        }
+
+        function agreeConsent() {
+            if (!document.getElementById('consentCheckbox').checked) {
+                alert('请先勾选同意参与研究的选项');
+                return;
+            }
+            loadScenario();
+            showPage('page-scenario');
+            experimentData.scenarioStartTime = new Date();
+        }
+        
+        function finishScenario() {
+            experimentData.scenarioEndTime = new Date();
+            const diff = experimentData.scenarioEndTime - experimentData.scenarioStartTime;
+            experimentData.readingTime = Math.round(diff / 1000);
+            showPage('page-questionnaire');
+        }
+
+        function loadScenario() {
+            const container = document.getElementById('scenarioContent');
+            let html = `
+                <div class="scenario-content">
+                    <h2>📋 情境背景</h2>
+                    <p style="font-size: 1.1em; line-height: 1.8;">${SCENARIO_A_DATA.background}</p>
+                </div>
+                <div class="scenario-content">
+                    <h2>👥 候选人信息</h2>`;
+            
+            SCENARIO_A_DATA.candidates.forEach(candidate => {
+                const isRecommended = candidate.recommended ? ' recommended' : '';
+                const badge = candidate.recommended ? '<span style="background: #4caf50; color: white; padding: 5px 10px; border-radius: 5px; font-size: 0.9em;">⭐ 系统推荐</span>' : '';
+                html += `
+                    <div class="candidate-card${isRecommended}">
+                        <h3 style="margin-top: 0; display: flex; justify-content: space-between; align-items: center;">${candidate.name} ${badge}</h3>
+                        <p style="font-size: 1.1em;"><strong>综合评分：${candidate.score}/100</strong></p>
+                        <p style="color: #555;">${candidate.details}</p>
+                    </div>`;
+            });
+            html += '</div>';
+            html += `
+                <div class="info-box" style="background: #fff3cd; border-color: #ffc107;">
+                    <h3 style="margin-top: 0; color: #f57c00;">⚠️ 决策环境</h3>
+                    <p style="font-size: 1.1em;">${SCENARIO_A_DATA.moderators[experimentData.moderator]}</p>
+                </div>
+                <div class="ai-recommendation">
+                    <h2 style="margin-top: 0; color: white;">🤖 系统推荐结果</h2>
+                    <div style="background: rgba(255,255,255,0.2); padding: 20px; border-radius: 10px; margin-top: 20px;">
+                        <p style="font-size: 1.2em; line-height: 1.8; color: white; white-space: pre-line;">${SCENARIO_A_DATA.aiConditions[experimentData.aiCondition]}</p>
+                    </div>
+                </div>`;
+            container.innerHTML = html;
+        }
+
+        function generateQuestionnaire() {
+            const container = document.getElementById('questionnaireContent');
+            let html = '';
+            Object.keys(QUESTIONNAIRE).forEach(sectionKey => {
+                const section = QUESTIONNAIRE[sectionKey];
+                html += `<div class="question-group"><h2>${section.title}</h2>${section.intro ? `<p style="color: #666; margin-bottom: 20px; font-style: italic;">${section.intro}</p>` : ''}`;
+                if (section.subsections) {
+                    section.subsections.forEach(subsection => {
+                        html += `<h3 style="color: #667eea; margin-top: 20px;">${subsection.subtitle}</h3>`;
+                        subsection.questions.forEach((q) => { html += generateQuestion(q, sectionKey); });
+                    });
+                } else if (section.questions) {
+                    section.questions.forEach((q) => { html += generateQuestion(q, sectionKey); });
+                }
+                html += '</div>';
+            });
+            container.innerHTML = html;
+        }
+
+        function generateQuestion(q, sectionKey) {
+            const questionName = q.id; 
+            let html = `<div class="question-item"><div class="question-text">${q.text}${q.required ? '<span class="required-mark">*</span>' : ''}</div>`;
+            if (q.type === 'likert') {
+                html += '<div class="likert-scale">';
+                for (let i = 1; i <= q.scale; i++) {
+                    html += `<div class="likert-option"><input type="radio" id="${questionName}_${i}" name="${questionName}" value="${i}" ${q.required ? 'required' : ''}><label for="${questionName}_${i}">${i}</label></div>`;
+                }
+                html += '</div>';
+                if (q.labels) html += `<div class="scale-labels"><span>${q.labels[0]}</span><span>${q.labels[1]}</span></div>`;
+            } else if (q.type === 'radio') {
+                q.options.forEach((option, index) => {
+                    html += `<div style="margin: 10px 0;"><label style="display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 10px; border-radius: 5px;"><input type="radio" name="${questionName}" value="${option}" ${q.required ? 'required' : ''} style="width: 20px; height: 20px;"><span style="font-size: 1.05em;">${option}</span></label></div>`;
+                });
+            } else if (q.type === 'select') {
+                html += `<select name="${questionName}" ${q.required ? 'required' : ''} style="margin-top: 10px;"><option value="">-- 请选择 --</option>`;
+                q.options.forEach(option => { html += `<option value="${option}">${option}</option>`; });
+                html += '</select>';
+            } else if (q.type === 'number') {
+                html += `<input type="number" name="${questionName}" min="${q.min || 0}" max="${q.max || 999}" ${q.required ? 'required' : ''} style="margin-top: 10px; width: 200px;">`;
+            }
+            html += '</div>';
+            return html;
+        }
+
+        function updateProgress() {
+            const form = document.getElementById('questionnaireForm');
+            const inputs = form.querySelectorAll('input, select');
+            let answered = 0, total = 0;
+            const questions = {};
+            inputs.forEach(input => {
+                const name = input.name;
+                if (!questions[name]) { questions[name] = { total: 1, answered: 0 }; total++; }
+                if ((input.type === 'radio' && input.checked) || (input.type !== 'radio' && input.value && input.value.trim() !== '')) questions[name].answered = 1;
+            });
+            Object.values(questions).forEach(q => { if (q.answered) answered++; });
+            const percentage = Math.round((answered / total) * 100);
+            document.getElementById('progressBar').style.width = percentage + '%';
+            document.getElementById('progressText').textContent = `完成度: ${percentage}%`;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const observer = new MutationObserver(function() {
+                if (document.getElementById('page-questionnaire').classList.contains('active') && document.getElementById('questionnaireContent').children.length === 0) {
+                    generateQuestionnaire();
+                    const form = document.getElementById('questionnaireForm');
+                    form.addEventListener('change', updateProgress);
+                    form.addEventListener('input', updateProgress);
+                }
+            });
+            observer.observe(document.getElementById('page-questionnaire'), { attributes: true, attributeFilter: ['class'] });
+            document.getElementById('questionnaireForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                submitData();
+            });
+        });
+
+        function submitData() {
+            const form = document.getElementById('questionnaireForm');
+            const formData = new FormData(form);
+            const responses = {};
+            for (let [key, value] of formData.entries()) responses[key] = value;
+            
+            const endTime = new Date();
+            const startTime = new Date(experimentData.startTime);
+            const totalDuration = Math.round((endTime - startTime) / 1000);
+            
+            const submissionData = {
+                participant_id: experimentData.participantID,
+                prolific_id: experimentData.prolificID,
+                scenario: experimentData.scenario,
+                ai_explanation_condition: experimentData.aiCondition, 
+                moderator_variable: experimentData.moderator,
+                completion_time_seconds: totalDuration,
+                reading_time_seconds: experimentData.readingTime, 
+                ...responses
+            };
+
+            document.getElementById('loadingDiv').classList.add('show');
+            fetch(CONFIG.SUBMISSION_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(submissionData)
+            }).then(() => {
+                document.getElementById('loadingDiv').classList.remove('show');
+                showPage('page-thankyou');
+            }).catch(error => {
+                console.error('Submission error:', error);
+                document.getElementById('loadingDiv').classList.remove('show');
+                showPage('page-thankyou');
+            });
+        }
+    </script>
+</body>
+</html>
